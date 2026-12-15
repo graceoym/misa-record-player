@@ -62,7 +62,7 @@ cd ~/RFID-Record-Player
 ```bash
 sudo systemctl start record-player.service
 ```
-* **「お気に入りの曲」を直接登録する場合の URI:** `spotify:user:1151315639:collection`
+* **「お気に入りの曲」を直接登録する場合の URI:** `spotify:user:YOUR_USER_ID:collection`
 * **後からスマホだけで曲を入れ替えたい場合:** 空のプレイリストを作ってタグに紐づけておき、スマホの Spotify アプリ側でプレイリストの中身を編集する。
 
 ### B. スイッチ付き電源コード用の SD カード保護モード（Overlay File System）
