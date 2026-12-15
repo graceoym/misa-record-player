@@ -86,3 +86,11 @@ sudo systemctl start record-player.service
 以下のファイル・情報は `.gitignore` で除外し、GitHub にはアップロードしないこと：
 * `.env`（`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`, `PUSHCUT_URL`）
 * `rfid.json`（個人用タグID・プレイリスト紐づけを残す場合はプライベートリポジトリ推奨）
+
+---
+
+## 6. レコード盤ラベル（シール）の作り方
+
+子どもがどのレコードにどの曲が入っているか一目で選べるよう、レコード表面のラベルシールを自作。
+* **デザイン作成:** Canva（円形レイアウトでアルバムジャケットやイラストを配置）
+* **印刷:** Canon iNSPiC（ミニフォトプリンター用シール紙）で印刷してレコード盤に貼付
