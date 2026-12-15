@@ -1,6 +1,6 @@
 # RFID レコードプレイヤー 制作・メンテナンス記録
 
-Raspberry Pi Zero WH と Spotify Connect（iPhone + AirPlay `lingonberry`）を連携させた、子ども向け RFID レコードプレイヤーのカスタム構成・運用ドキュメントです。
+Raspberry Pi Zero WH と Spotify Connect（iPhone + AirPlay `自宅の AirPlay スピーカー`）を連携させた、子ども向け RFID レコードプレイヤーのカスタム構成・運用ドキュメントです。
 
 ---
 
@@ -9,7 +9,7 @@ Raspberry Pi Zero WH と Spotify Connect（iPhone + AirPlay `lingonberry`）を�
 * **本体:** Raspberry Pi Zero WH
 * **電源供給:**
   * Raspberry Pi Zero WH: USB 5V 電源
-  * ステッピングモーター（ULN2003）: 外部電池ボックス（単3乾電池×4本直列 = 6V）※GNDはラズパイと共通接続
+  * ステッピングモーター（ULN2003）: Raspberry Pi 本体の 5V ピンから直接供給（※省スペース優先。容量不足やノイズ対策のため 2.5A〜3A 以上の電源推奨）
 * **ピン接続一覧:**
   * **ホールセンサー（トーンアーム磁石検知）:** `GPIO 17`（プルアップ有効）
   * **ステッピングモーター（ULN2003 ドライバ）:** `GPIO 23, 18, 15, 14`（時計回り回転にするため標準配列 `[14, 15, 18, 23]` から逆順に変更済み）
@@ -38,7 +38,7 @@ Raspberry Pi Zero WH と Spotify Connect（iPhone + AirPlay `lingonberry`）を�
 ## 3. iPhone 側ショートカット構成（「レコード準備」）
 
 Pushcut の通知タップ時に実行される iOS ショートカットのアクション順：
-1. **再生出力先を設定** → `lingonberry`
+1. **再生出力先を設定** → `自宅の AirPlay スピーカー`
 2. **Appを開く** → `Spotify`
 3. **待機** → `2秒`
 4. **音量を設定** → `0%`（前回の曲の音漏れ防止）
