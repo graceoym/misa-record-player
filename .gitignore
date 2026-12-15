@@ -216,3 +216,11 @@ __marimo__/
 .streamlit/secrets.toml
 
 rfid.json
+# Personal & temporary files
+.env
+*.bak
+*.deb
+*.buildinfo
+*.changes
+index.html
+libasound2-dummy

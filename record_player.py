@@ -1,3 +1,4 @@
+import urllib.request
 import json
 import os
 import RPi.GPIO as GPIO
@@ -12,7 +13,7 @@ from spotipy.cache_handler import MemoryCacheHandler
 from spotipy.oauth2 import SpotifyOAuth
 
 HALL_SENSOR_PIN = 17
-STEPPER_PINS = [14, 15, 18, 23]
+STEPPER_PINS = [23, 18, 15, 14]
 RFID_FILE = "rfid.json"
 
 class SpotifyController:
@@ -84,6 +85,24 @@ class SpotifyController:
             self.sp.start_playback(**spotify_args)
         except Exception as e:
             print(f"Failed to start playback: {e}")
+            if "NO_ACTIVE_DEVICE" in str(e) or "404" in str(e):
+                try:
+                    urllib.request.urlopen(os.getenv("PUSHCUT_URL"), timeout=3)
+                    print("Sent Pushcut notification")
+                except Exception as ne:
+                    print(f"Notification failed: {ne}")
+                for wait_sec in (5, 8, 12):
+                    time.sleep(wait_sec)
+                    try:
+                        devs = self.sp.devices().get("devices", [])
+                        if devs:
+                            target = next((d for d in devs if "iPhone" in d.get("name", "")), devs[0])
+                            spotify_args["device_id"] = target.get("id")
+                        self.sp.start_playback(**spotify_args)
+                        print("Playback started on retry")
+                        break
+                    except Exception as re:
+                        print(f"Retry failed: {re}")
 
     def pause(self):
         try:
@@ -94,7 +113,9 @@ class SpotifyController:
     
     def store_playback(self):
         playback = self.sp.current_playback()
-        context = playback.get("context") or {}
+        if not playback:
+            return
+        context = (playback or {}).get("context") or {}
         self.playback_cache = {
             "type": context.get("type"),
             "context_uri": context.get("uri"),
@@ -159,7 +180,13 @@ class RecordPlayer:
     def update(self):
         magnet_detected = self.hall_sensor.value
 
-        if magnet_detected and not self.spinning:
+        if not hasattr(self, "auto_stopped"):
+            self.auto_stopped = False
+
+        if not magnet_detected:
+            self.auto_stopped = False
+
+        if magnet_detected and not self.spinning and not self.auto_stopped:
             print("Magnet detected → start")
             self.spinning = True
             self.motor.start()
@@ -172,11 +199,49 @@ class RecordPlayer:
             self.spotify.pause()
 
         if self.spinning:
+            now = time.time()
+            if not hasattr(self, "spin_start_time") or self.spin_start_time is None:
+                self.spin_start_time = now
+                self.last_check_time = now
+
             rfid_id = self.rfid.read_id_no_block()
             if rfid_id and rfid_id != self.current_rfid:
                 print(f"RFID changed: {rfid_id}")
                 self.current_rfid = rfid_id
+                self.spin_start_time = now
                 self.spotify.play(rfid_id)
+
+            # 1) 連続30分（1800秒）経過したら安全のため自動停止
+            if now - self.spin_start_time > 1800:
+                print("30 mins timeout -> auto stop")
+                self.spinning = False
+                self.auto_stopped = True
+                self.current_rfid = None
+                self.spin_start_time = None
+                self.motor.stop()
+                self.spotify.pause()
+
+            # 2) 再生開始から20秒後以降、5秒おきに再生終了をチェック
+            elif self.current_rfid and (now - self.spin_start_time > 20) and (now - self.last_check_time > 5):
+                self.last_check_time = now
+                try:
+                    pb = self.spotify.sp.current_playback()
+                    if not pb or not pb.get("is_playing"):
+                        self.stop_count = getattr(self, "stop_count", 0) + 1
+                        if self.stop_count >= 3:
+                            print("Track finished (confirmed) -> auto stop")
+                            self.stop_count = 0
+                            self.spinning = False
+                            self.auto_stopped = True
+                            self.current_rfid = None
+                            self.spin_start_time = None
+                            self.motor.stop()
+                    else:
+                        self.stop_count = 0
+                except Exception as e:
+                    print(f"Playback check error: {e}")
+        else:
+            self.spin_start_time = None
 
 def main():
     print("Starting Record Player")
